@@ -2,9 +2,9 @@ name: DevSecOps Security Scanning Gates (Lab 7 - Sub-CPMK721)
 
 on:
   push:
-    branches: [ "main" ]
+    branches: [ "main", "master" ]
   pull_request:
-    branches: [ "main" ]
+    branches: [ "main", "master" ]
 
 permissions:
   contents: read
