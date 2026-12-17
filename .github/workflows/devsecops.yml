@@ -32,6 +32,7 @@ jobs:
   # ===================================================================
   # GATE 2: SAST & DOCKERFILE MISCONFIGURATION SCAN (TRIVY FS)
   # ===================================================================
+    # GATE 2
   sast-config-gate:
     name: Gate 2 - SAST & Misconfig Scan (Trivy FS)
     runs-on: ubuntu-latest
@@ -40,15 +41,11 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Run Trivy Filesystem & Misconfig Audit
-        uses: aquasecurity/trivy-action@0.28.0
-        with:
-          scan-type: 'fs'
-          scan-ref: '.'
-          scanners: 'vuln,misconfig'
-          format: 'json'
-          output: 'trivy-fs-report.json'
-          severity: 'HIGH,CRITICAL'
-          exit-code: '1'
+        run: |
+          docker run --rm -v "$PWD:/project" aquasec/trivy:latest fs \
+            --scanners vuln,misconfig --severity HIGH,CRITICAL \
+            --exit-code 1 --format json \
+            --output /project/trivy-fs-report.json /project
 
       - name: Archive Trivy FS Audit Report
         if: always()
@@ -57,9 +54,7 @@ jobs:
           name: trivy-fs-audit-artifacts
           path: trivy-fs-report.json
 
-  # ===================================================================
-  # GATE 3: CONTAINER IMAGE VULNERABILITY SCAN (TRIVY IMAGE)
-  # ===================================================================
+  # GATE 3
   container-image-gate:
     name: Gate 3 - Container Image CVE Gate (Trivy)
     runs-on: ubuntu-latest
@@ -71,25 +66,21 @@ jobs:
         run: docker build -t campus-event-gateway:ci .
 
       - name: Trivy Image Scan (JSON) - Security Gate
-        uses: aquasecurity/trivy-action@0.28.0
-        with:
-          image-ref: 'campus-event-gateway:ci'
-          format: 'json'
-          output: 'trivy-image-report.json'
-          severity: 'HIGH,CRITICAL'
-          ignore-unfixed: true
-          exit-code: '1'
+        run: |
+          docker run --rm -v /var/run/docker.sock:/var/run/docker.sock \
+            -v "$PWD:/out" aquasec/trivy:latest image \
+            --severity HIGH,CRITICAL --ignore-unfixed \
+            --exit-code 1 --format json \
+            --output /out/trivy-image-report.json campus-event-gateway:ci
 
       - name: Trivy Image Scan (SARIF) - Report Only
         if: always()
-        uses: aquasecurity/trivy-action@0.28.0
-        with:
-          image-ref: 'campus-event-gateway:ci'
-          format: 'sarif'
-          output: 'trivy-image-report.sarif'
-          severity: 'HIGH,CRITICAL'
-          ignore-unfixed: true
-          exit-code: '0'
+        run: |
+          docker run --rm -v /var/run/docker.sock:/var/run/docker.sock \
+            -v "$PWD:/out" aquasec/trivy:latest image \
+            --severity HIGH,CRITICAL --ignore-unfixed \
+            --exit-code 0 --format sarif \
+            --output /out/trivy-image-report.sarif campus-event-gateway:ci
 
       - name: Archive Trivy Image Reports
         if: always()
