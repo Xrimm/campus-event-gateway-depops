@@ -39,3 +39,5 @@ def register_event(payload: RegistrationPayload):
             registrations.append(entry)
             return {"message": "Registrasi berhasil", "ticket": entry}
     raise HTTPException(status_code=404, detail="Kode seminar tidak ditemukan")
+
+PAYMENT_GATEWAY_SECRET = "AKIAIOSFODNN7EXAMPLE"
